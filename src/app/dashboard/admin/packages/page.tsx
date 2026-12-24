@@ -81,7 +81,7 @@ export default async function AdminPackagesPage({
                   <p className="font-semibold">{pkg.businessName || pkg.managerName || "—"}</p>
                   <p className="text-xs opacity-70">{pkg.managerEmail}</p>
                 </td>
-                <td><span className="badge badge-accent font-semibold">{pkg.category}</span></td>
+                <td><span className="badge badge-accent h-auto whitespace-nowrap py-1 font-semibold">{pkg.category}</span></td>
                 <td className="font-display text-lg text-primary">{formatBDT(pkg.pricePerPerson)}</td>
                 <td>
                   <PackageFlagToggles id={pkg._id} isVisible={pkg.isVisible} featured={pkg.featured} />

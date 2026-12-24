@@ -3,7 +3,7 @@ import { FiInbox } from "react-icons/fi";
 import { statusBadgeClass, statusLabel } from "@/lib/format";
 
 export function StatusBadge({ status }: { status: string }) {
-  return <span className={`badge ${statusBadgeClass(status)} font-semibold`}>{statusLabel(status)}</span>;
+  return <span className={`badge ${statusBadgeClass(status)} h-auto whitespace-nowrap py-1 font-semibold`}>{statusLabel(status)}</span>;
 }
 
 export function EmptyState({

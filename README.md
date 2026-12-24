@@ -1,6 +1,6 @@
 # CaterPro — Client
 
-**Live URL:** _coming soon (Vercel deployment placeholder)_
+**Live URL:** https://caterpro-client-three.vercel.app
 
 CaterPro is a catering service management platform for Bangladesh:
 hosts browse fixed-price-per-person catering packages (wedding,
@@ -38,16 +38,7 @@ plugin for the Express API), framer-motion, recharts, react-icons,
 react-toastify, mongodb, server-only. Fonts: DM Serif Display,
 Work Sans, Caveat (via `next/font/google`).
 
-## Demo accounts
-
-Register these on the site first, then run the server bootstrap seed
-(see server README) to promote them:
-
-| Role     | Email                    |
-| -------- | ------------------------ |
-| Admin    | `admin@caterpro.demo`    |
-| Manager  | `manager@caterpro.demo`  |
-| Customer | `customer@caterpro.demo` |
+## Payments (Stripe test mode)
 
 Stripe test card: `4242 4242 4242 4242`, any future expiry, any CVC.
 Payment is only possible on a **completed** booking.

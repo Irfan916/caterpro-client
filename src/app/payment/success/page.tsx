@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FiAlertTriangle, FiCheckCircle } from "react-icons/fi";
-import { verifyPayment } from "@/lib/api";
+import { getMyBookings, verifyPayment } from "@/lib/api";
 import { formatBDT } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
@@ -15,7 +15,18 @@ export default async function PaymentSuccessPage({
 }) {
   await requireUser("/payment/success");
   const sp = await searchParams;
-  const sessionId = sp.sessionId || sp.session_id;
+  let sessionId = sp.sessionId || sp.session_id;
+  if (!sessionId) {
+    // Some browsers/proxies drop the query string on the redirect back
+    // from Stripe. Recover from the booking's stored checkout session.
+    const bookings = await getMyBookings().catch(() => []);
+    sessionId = bookings.find(
+      (booking) =>
+        booking.bookingStatus === "completed" &&
+        booking.paymentStatus !== "paid" &&
+        booking.stripeSessionId
+    )?.stripeSessionId;
+  }
 
   let result: Awaited<ReturnType<typeof verifyPayment>> | null = null;
   let errorMessage = "";

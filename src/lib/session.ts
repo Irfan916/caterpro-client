@@ -5,19 +5,19 @@ import { auth, type SessionUser } from "@/lib/auth";
 import type { Role } from "@/types";
 
 export async function getSession() {
-  // One retry: a transient Mongo hiccup must not bounce a logged-in user
-  // to the login page on reload.
-  for (let attempt = 0; attempt < 2; attempt++) {
+  // Retries with backoff: a transient Mongo hiccup (Atlas primary
+  // election) must not bounce a logged-in user to the login page.
+  for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const session = await auth.api.getSession({ headers: await headers() });
-      if (session || attempt === 1) return session;
+      if (session || attempt === 2) return session;
     } catch (error) {
-      if (attempt === 1) {
+      if (attempt === 2) {
         console.error("getSession failed:", error);
         return null;
       }
     }
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
   }
   return null;
 }

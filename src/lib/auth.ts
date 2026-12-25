@@ -7,11 +7,18 @@ import { MongoClient } from "mongodb";
 import { env } from "@/lib/env";
 
 // Reuse one Mongo client across hot reloads / serverless invocations.
+// Cache it in production too: a fresh client per invocation keeps
+// re-running index creation and can strand a warm function on a dead
+// topology after an Atlas primary election.
 const globalForMongo = globalThis as unknown as { mongoClient?: MongoClient };
 const client =
   globalForMongo.mongoClient ??
-  new MongoClient(env.mongodbUri, { maxPoolSize: 10, serverSelectionTimeoutMS: 10000 });
-if (process.env.NODE_ENV !== "production") globalForMongo.mongoClient = client;
+  new MongoClient(env.mongodbUri, {
+    maxPoolSize: 10,
+    serverSelectionTimeoutMS: 10000,
+    heartbeatFrequencyMS: 5000,
+  });
+globalForMongo.mongoClient = client;
 
 const googleConfigured = Boolean(env.googleClientId && env.googleClientSecret);
 
@@ -23,6 +30,12 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 6,
+  },
+  session: {
+    // Signed session cookie cache: page-level session checks can succeed
+    // from the cookie during a brief Atlas primary election instead of
+    // bouncing a logged-in user back to /login.
+    cookieCache: { enabled: true, maxAge: 15 * 60 },
   },
   user: {
     additionalFields: {

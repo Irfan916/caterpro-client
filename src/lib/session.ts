@@ -2,23 +2,58 @@ import "server-only";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth, type SessionUser } from "@/lib/auth";
+import { env } from "@/lib/env";
 import type { Role } from "@/types";
 
-export async function getSession() {
+type SessionResult = Awaited<ReturnType<typeof auth.api.getSession>>;
+
+/**
+ * Fallback: ask the auth API route for the session. Page functions and
+ * the API route run in separate serverless instances; when an Atlas
+ * primary election strands a warm page function on a dead Mongo
+ * topology (MongoTopologyClosedError), the API instance is usually
+ * healthy, so this keeps logged-in users on their dashboard instead
+ * of bouncing them to /login.
+ */
+async function fetchSessionViaApi(cookie: string): Promise<SessionResult> {
+  try {
+    const response = await fetch(`${env.betterAuthUrl}/api/auth/get-session`, {
+      headers: { cookie },
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as SessionResult;
+    return data?.session && data?.user ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getSession(): Promise<SessionResult> {
+  const requestHeaders = await headers();
+  const cookie = requestHeaders.get("cookie") ?? "";
+  const hasSessionCookie = cookie.includes("better-auth.session_token");
+
   // Retries with backoff: a transient Mongo hiccup (Atlas primary
   // election) must not bounce a logged-in user to the login page.
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const session = await auth.api.getSession({ headers: await headers() });
-      if (session || attempt === 2) return session;
+      const session = await auth.api.getSession({ headers: requestHeaders });
+      if (session) return session;
+      if (!hasSessionCookie) return null;
+      break;
     } catch (error) {
       if (attempt === 2) {
         console.error("getSession failed:", error);
-        return null;
       }
     }
     await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
   }
+
+  // Direct DB session lookup failed but the browser holds a session
+  // cookie — verify it through the auth API route instead.
+  if (hasSessionCookie) return fetchSessionViaApi(cookie);
   return null;
 }
 

@@ -13,20 +13,12 @@ export default async function PaymentSuccessPage({
 }: {
   searchParams: Promise<{ sessionId?: string; session_id?: string }>;
 }) {
-  await requireUser("/payment/success");
   const sp = await searchParams;
-  let sessionId = sp.sessionId || sp.session_id;
-  if (!sessionId) {
-    // Some browsers/proxies drop the query string on the redirect back
-    // from Stripe. Recover from the booking's stored checkout session.
-    const bookings = await getMyBookings().catch(() => []);
-    sessionId = bookings.find(
-      (booking) =>
-        booking.bookingStatus === "completed" &&
-        booking.paymentStatus !== "paid" &&
-        booking.stripeSessionId
-    )?.stripeSessionId;
-  }
+  const sessionId = sp.sessionId || sp.session_id;
+  // Preserve session_id through a possible re-login redirect.
+  await requireUser(
+    sessionId ? `/payment/success?session_id=${encodeURIComponent(sessionId)}` : "/payment/success"
+  );
 
   let result: Awaited<ReturnType<typeof verifyPayment>> | null = null;
   let errorMessage = "";
@@ -37,7 +29,29 @@ export default async function PaymentSuccessPage({
       errorMessage = error instanceof Error ? error.message : "Payment verification failed.";
     }
   } else {
-    errorMessage = "No payment session was provided, so there’s nothing to verify yet.";
+    // Some browsers/proxies drop the query string on the redirect back
+    // from Stripe. Recover from stored checkout sessions, newest first,
+    // trying each candidate instead of guessing a single booking.
+    const bookings = await getMyBookings().catch(() => []);
+    const candidates = bookings
+      .filter(
+        (booking) =>
+          booking.bookingStatus === "completed" &&
+          booking.paymentStatus !== "paid" &&
+          booking.stripeSessionId
+      )
+      .sort((a, b) => String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? "")));
+    for (const candidate of candidates) {
+      try {
+        result = await verifyPayment(candidate.stripeSessionId!);
+        break;
+      } catch (error) {
+        errorMessage = error instanceof Error ? error.message : "Payment verification failed.";
+      }
+    }
+    if (!result && candidates.length === 0) {
+      errorMessage = "No payment session was provided, so there’s nothing to verify yet.";
+    }
   }
 
   return (

@@ -69,6 +69,7 @@ export interface Booking {
   stripeSessionId?: string;
   statusHistory?: { status: string; at: string }[];
   createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Payment {

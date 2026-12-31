@@ -1,11 +1,11 @@
 import "server-only";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth, type SessionUser } from "@/lib/auth";
+import { getAuth, isTopologyError, resetAuth, type SessionUser } from "@/lib/auth";
 import { env } from "@/lib/env";
 import type { Role } from "@/types";
 
-type SessionResult = Awaited<ReturnType<typeof auth.api.getSession>>;
+type SessionResult = Awaited<ReturnType<ReturnType<typeof getAuth>["api"]["getSession"]>>;
 
 /**
  * Fallback: ask the auth API route for the session. Page functions and
@@ -35,20 +35,20 @@ export async function getSession(): Promise<SessionResult> {
   const cookie = requestHeaders.get("cookie") ?? "";
   const hasSessionCookie = cookie.includes("better-auth.session_token");
 
-  // Retries with backoff: a transient Mongo hiccup (Atlas primary
-  // election) must not bounce a logged-in user to the login page.
-  for (let attempt = 0; attempt < 3; attempt++) {
+  // One retry with a rebuilt Mongo client: if the cached topology died
+  // (Atlas primary election), retrying the same dead client can never
+  // succeed, so reset it and try again with a fresh connection.
+  for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const session = await auth.api.getSession({ headers: requestHeaders });
+      const session = await getAuth().api.getSession({ headers: requestHeaders });
       if (session) return session;
       if (!hasSessionCookie) return null;
       break;
     } catch (error) {
-      if (attempt === 2) {
-        console.error("getSession failed:", error);
-      }
+      console.error("getSession failed:", error);
+      if (!isTopologyError(error)) break;
+      resetAuth();
     }
-    await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
   }
 
   // Direct DB session lookup failed but the browser holds a session

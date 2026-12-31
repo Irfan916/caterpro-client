@@ -6,23 +6,62 @@ import { nextCookies } from "better-auth/next-js";
 import { MongoClient } from "mongodb";
 import { env } from "@/lib/env";
 
-// Reuse one Mongo client across hot reloads / serverless invocations.
-// Cache it in production too: a fresh client per invocation keeps
-// re-running index creation and can strand a warm function on a dead
-// topology after an Atlas primary election.
-const globalForMongo = globalThis as unknown as { mongoClient?: MongoClient };
-const client =
-  globalForMongo.mongoClient ??
-  new MongoClient(env.mongodbUri, {
+// Self-healing auth instance.
+//
+// Do NOT cache the MongoClient on globalThis in production: if the first
+// connect fails (Atlas primary election, cold-start blip), the driver
+// closes the topology but keeps referencing the dead one, so every later
+// operation on that client throws MongoTopologyClosedError forever.
+// Shared globally, one dead client poisons sign-in, session reads and
+// JWKS for the whole warm function until a redeploy. (RentForge reverted
+// exactly this pattern in c310be3; CaterPro reintroduced it in d25292f.)
+//
+// Instead: keep a module-scoped instance, drop it when its topology
+// closes, and let callers retry once after resetAuth() so a fresh
+// client is built inside the same request.
+export type AuthInstance = ReturnType<typeof buildAuth>;
+
+let current: { client: MongoClient; auth: AuthInstance } | null = null;
+
+function build() {
+  const client = new MongoClient(env.mongodbUri, {
     maxPoolSize: 10,
     serverSelectionTimeoutMS: 10000,
-    heartbeatFrequencyMS: 5000,
   });
-globalForMongo.mongoClient = client;
+  client.on("topologyClosed", () => {
+    if (current?.client === client) current = null;
+  });
+  return { client, auth: buildAuth(client) };
+}
+
+export function getAuth(): AuthInstance {
+  if (!current) current = build();
+  return current.auth;
+}
+
+/** Drop the cached instance so the next getAuth() builds a fresh client. */
+export function resetAuth() {
+  const stale = current;
+  current = null;
+  stale?.client.close().catch(() => {});
+}
+
+/** Errors that mean the cached Mongo topology is dead and must be rebuilt. */
+export function isTopologyError(error: unknown): boolean {
+  const name = (error as { name?: string } | null)?.name ?? "";
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  return (
+    name === "MongoTopologyClosedError" ||
+    name === "MongoNotConnectedError" ||
+    name === "MongoServerSelectionError" ||
+    /topology is closed|not connected/i.test(message)
+  );
+}
 
 const googleConfigured = Boolean(env.googleClientId && env.googleClientSecret);
 
-export const auth = betterAuth({
+function buildAuth(client: MongoClient) {
+  return betterAuth({
   appName: "CaterPro",
   baseURL: env.betterAuthUrl,
   secret: env.betterAuthSecret,
@@ -90,9 +129,10 @@ export const auth = betterAuth({
     }),
     nextCookies(),
   ],
-});
+  });
+}
 
-export type Session = typeof auth.$Infer.Session;
+export type Session = AuthInstance["$Infer"]["Session"];
 export type SessionUser = Session["user"] & {
   role?: string;
   phone?: string | null;

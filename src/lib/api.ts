@@ -1,6 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+import { getAuth, isTopologyError, resetAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
 import type {
   AdminOverview, AppUser, Booking, BookingPayload, Category, CateringPackage,
@@ -44,9 +44,23 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string):
 
 /** Short-lived JWT issued by BetterAuth; Express verifies it via JWKS. */
 export async function getApiToken(): Promise<string> {
-  const result = await auth.api.getToken({ headers: await headers() });
-  if (!result?.token) throw new ApiError(401, "Please log in to continue.");
-  return result.token;
+  const requestHeaders = await headers();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const result = await getAuth().api.getToken({ headers: requestHeaders });
+      if (!result?.token) throw new ApiError(401, "Please log in to continue.");
+      return result.token;
+    } catch (error) {
+      // Dead Mongo topology: rebuild the client and retry once instead
+      // of failing every dashboard data call until a redeploy.
+      if (attempt === 0 && isTopologyError(error)) {
+        resetAuth();
+        continue;
+      }
+      throw error;
+    }
+  }
+  throw new ApiError(401, "Please log in to continue.");
 }
 
 async function authed<T>(path: string, init: RequestInit = {}): Promise<T> {

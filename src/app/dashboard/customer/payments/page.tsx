@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LoadError from "@/components/dashboard/LoadError";
 import Link from "next/link";
 import { PaymentRowCells, TableShell } from "@/components/dashboard/BookingBits";
 import { EmptyState } from "@/components/ui/bits";
@@ -11,7 +12,9 @@ export const dynamic = "force-dynamic";
 
 export default async function CustomerPaymentsPage() {
   await requireRole("customer", "/dashboard/customer/payments");
-  const payments = await getMyPayments().catch(() => []);
+  const payments = await getMyPayments().catch(() => null);
+  if (!payments) return <LoadError retryHref="/dashboard/customer/payments" />;
+
   const totalPaid = payments
     .filter((p) => p.status === "paid")
     .reduce((sum, p) => sum + p.amount, 0);

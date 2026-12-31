@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LoadError from "@/components/dashboard/LoadError";
 import Link from "next/link";
 import {
   FiCalendar, FiCheckCircle, FiClock, FiCreditCard, FiPackage, FiUsers,
@@ -22,6 +23,7 @@ export default async function AdminOverviewPage() {
   return (
     <>
       <DashboardHeader role="admin" name={user.name} subtitle="the whole house, fed and accounted for" />
+      {!data && <LoadError retryHref="/dashboard/admin" />}
       <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Customers" value={String(data?.totalCustomers ?? "—")} icon={FiUsers} />
         <StatCard label="Managers" value={String(data?.totalManagers ?? "—")} icon={FiUsers} hint="Partner kitchens" />

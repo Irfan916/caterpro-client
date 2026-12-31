@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LoadError from "@/components/dashboard/LoadError";
 import { FiRotateCcw, FiSearch } from "react-icons/fi";
 import { BookingStatusCell, BookingSummaryCell, TableShell } from "@/components/dashboard/BookingBits";
 import { EmptyState } from "@/components/ui/bits";
@@ -24,7 +25,9 @@ export default async function AdminBookingsPage({
 }) {
   await requireRole("admin", "/dashboard/admin/bookings");
   const sp = await searchParams;
-  const bookings = await getAdminBookings(sp).catch(() => []);
+  const bookings = await getAdminBookings(sp).catch(() => null);
+  if (!bookings) return <LoadError retryHref="/dashboard/admin/bookings" />;
+
   const hasFilters = Object.values(sp).some(Boolean);
 
   return (

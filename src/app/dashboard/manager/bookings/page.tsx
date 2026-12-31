@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LoadError from "@/components/dashboard/LoadError";
 import Link from "next/link";
 import { AcceptRejectButtons } from "@/components/dashboard/ActionButtons";
 import { BookingStatusCell, BookingSummaryCell, TableShell } from "@/components/dashboard/BookingBits";
@@ -19,7 +20,9 @@ export default async function ManagerBookingsPage({
 }) {
   await requireRole("manager", "/dashboard/manager/bookings");
   const { status } = await searchParams;
-  const bookings = await getManagerBookings(status).catch(() => []);
+  const bookings = await getManagerBookings(status).catch(() => null);
+  if (!bookings) return <LoadError retryHref="/dashboard/manager/bookings" />;
+
 
   return (
     <>

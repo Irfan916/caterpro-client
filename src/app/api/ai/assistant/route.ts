@@ -16,6 +16,7 @@ export async function POST(request: Request) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
       cache: "no-store",
+      signal: AbortSignal.timeout(25000),
     });
     const data = await response.json().catch(() => null);
     if (!response.ok) {

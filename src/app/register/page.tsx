@@ -15,7 +15,7 @@ export default async function RegisterPage() {
       subtitle="Create a free account to book catering for your next biye, birthday, or office lunch. You only pay after your event."
       note="two minutes, then we cook"
     >
-      <RegisterForm />
+      <RegisterForm googleEnabled={Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET)} />
     </AuthShell>
   );
 }

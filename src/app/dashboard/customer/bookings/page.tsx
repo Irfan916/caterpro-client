@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LoadError from "@/components/dashboard/LoadError";
 import Link from "next/link";
 import { CancelBookingButton, PayNowButton } from "@/components/dashboard/ActionButtons";
 import { BookingStatusCell, BookingSummaryCell, TableShell } from "@/components/dashboard/BookingBits";
@@ -12,7 +13,9 @@ export const dynamic = "force-dynamic";
 
 export default async function MyBookingsPage() {
   await requireRole("customer", "/dashboard/customer/bookings");
-  const bookings = await getMyBookings().catch(() => []);
+  const bookings = await getMyBookings().catch(() => null);
+  if (!bookings) return <LoadError retryHref="/dashboard/customer/bookings" />;
+
 
   return (
     <>

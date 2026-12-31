@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FiCreditCard } from "react-icons/fi";
 import { PaymentRowCells, TableShell } from "@/components/dashboard/BookingBits";
+import LoadError from "@/components/dashboard/LoadError";
 import StatCard from "@/components/dashboard/StatCard";
 import { EmptyState } from "@/components/ui/bits";
 import { getAdminTransactions } from "@/lib/api";
@@ -20,9 +21,9 @@ export default async function AdminTransactionsPage({
 }) {
   await requireRole("admin", "/dashboard/admin/transactions");
   const { status } = await searchParams;
-  const { payments, totalRevenue } = await getAdminTransactions(status).catch(() => ({
-    payments: [], totalRevenue: 0,
-  }));
+  const result = await getAdminTransactions(status).catch(() => null);
+  if (!result) return <LoadError retryHref="/dashboard/admin/transactions" />;
+  const { payments, totalRevenue } = result;
 
   return (
     <>

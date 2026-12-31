@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LoadError from "@/components/dashboard/LoadError";
 import Link from "next/link";
 import {
   FiCalendar, FiCheckCircle, FiClock, FiCreditCard, FiPackage, FiPlusCircle,
@@ -21,6 +22,7 @@ export default async function ManagerOverviewPage() {
   return (
     <>
       <DashboardHeader role="manager" name={user.name} subtitle="the kitchen ledger, at a glance" />
+      {!data && <LoadError retryHref="/dashboard/manager" />}
       {user.isActive === false && (
         <p className="mt-5 rounded-2xl border border-dashed border-error/60 bg-error/10 p-4 text-sm font-semibold text-error">
           Your manager account is currently deactivated by the admin, so

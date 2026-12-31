@@ -6,8 +6,9 @@ import { toast } from "react-toastify";
 import GoogleButton from "@/components/auth/GoogleButton";
 import PasswordField from "@/components/auth/PasswordField";
 import { signIn } from "@/lib/auth-client";
+import { safeCallbackUrl } from "@/lib/safe-redirect";
 
-export default function LoginForm({ callbackUrl = "/dashboard" }: { callbackUrl?: string }) {
+export default function LoginForm({ callbackUrl = "/dashboard", googleEnabled = false }: { callbackUrl?: string; googleEnabled?: boolean }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
@@ -30,7 +31,7 @@ export default function LoginForm({ callbackUrl = "/dashboard" }: { callbackUrl?
     }
     toast.success("Welcome back! The kitchen missed you.");
     // Full-page navigation: avoids serving a stale prefetched login redirect.
-    window.location.href = callbackUrl.startsWith("/") ? callbackUrl : "/dashboard";
+    window.location.href = safeCallbackUrl(callbackUrl);
   }
 
   return (
@@ -52,7 +53,7 @@ export default function LoginForm({ callbackUrl = "/dashboard" }: { callbackUrl?
         {loading && <span className="loading loading-spinner loading-sm" />}
         Login
       </button>
-      <GoogleButton callbackUrl={callbackUrl} />
+      {googleEnabled && <GoogleButton callbackUrl={safeCallbackUrl(callbackUrl)} />}
       <p className="mt-6 text-center text-sm opacity-80">
         New to CaterPro?{" "}
         <Link href="/register" prefetch={false} className="font-semibold text-primary hover:underline">

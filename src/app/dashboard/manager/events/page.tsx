@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LoadError from "@/components/dashboard/LoadError";
 import { AdvanceEventButton } from "@/components/dashboard/ActionButtons";
 import { BookingStatusCell, BookingSummaryCell, TableShell } from "@/components/dashboard/BookingBits";
 import { EmptyState } from "@/components/ui/bits";
@@ -11,7 +12,9 @@ export const dynamic = "force-dynamic";
 
 export default async function ManagerEventsPage() {
   await requireRole("manager", "/dashboard/manager/events");
-  const events = await getManagerEvents().catch(() => []);
+  const events = await getManagerEvents().catch(() => null);
+  if (!events) return <LoadError retryHref="/dashboard/manager/events" />;
+
 
   return (
     <>

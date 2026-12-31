@@ -59,7 +59,8 @@ export default function AssistantWidget() {
       const response = await fetch("/api/ai/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, history }),
+        body: JSON.stringify({ message, history: history.slice(-10) }),
+        signal: AbortSignal.timeout(30000),
       });
       const data = (await response.json().catch(() => null)) as
         | { reply?: string; packages?: RecommendedPackage[]; message?: string }

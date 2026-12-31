@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LoadError from "@/components/dashboard/LoadError";
 import Image from "next/image";
 import Link from "next/link";
 import { FiEdit2, FiPlusCircle } from "react-icons/fi";
@@ -14,7 +15,9 @@ export const dynamic = "force-dynamic";
 
 export default async function ManagerPackagesPage() {
   await requireRole("manager", "/dashboard/manager/packages");
-  const packages = await getManagerPackages().catch(() => []);
+  const packages = await getManagerPackages().catch(() => null);
+  if (!packages) return <LoadError retryHref="/dashboard/manager/packages" />;
+
 
   return (
     <>

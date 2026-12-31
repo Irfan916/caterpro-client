@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LoadError from "@/components/dashboard/LoadError";
 import Image from "next/image";
 import { DeleteCategoryButton } from "@/components/dashboard/ActionButtons";
 import CategoryForm from "@/components/dashboard/CategoryForm";
@@ -12,7 +13,9 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminCategoriesPage() {
   await requireRole("admin", "/dashboard/admin/categories");
-  const categories = await getCategories().catch(() => []);
+  const categories = await getCategories().catch(() => null);
+  if (!categories) return <LoadError retryHref="/dashboard/admin/categories" />;
+
 
   return (
     <>

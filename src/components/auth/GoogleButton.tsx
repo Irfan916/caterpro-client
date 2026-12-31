@@ -7,8 +7,7 @@ import { signIn } from "@/lib/auth-client";
 
 export default function GoogleButton({ callbackUrl = "/dashboard" }: { callbackUrl?: string }) {
   const [loading, setLoading] = useState(false);
-  // Only shown when Google OAuth is configured on the server.
-  if (process.env.NEXT_PUBLIC_GOOGLE_ENABLED !== "true") return null;
+  // Rendered only when the server confirms Google OAuth credentials exist.
 
   async function handleGoogle() {
     setLoading(true);

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LoadError from "@/components/dashboard/LoadError";
 import { ManagerActiveToggle } from "@/components/dashboard/ActionButtons";
 import { TableShell } from "@/components/dashboard/BookingBits";
 import { EmptyState } from "@/components/ui/bits";
@@ -11,7 +12,9 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminManagersPage() {
   await requireRole("admin", "/dashboard/admin/managers");
-  const managers = await getAdminManagers().catch(() => []);
+  const managers = await getAdminManagers().catch(() => null);
+  if (!managers) return <LoadError retryHref="/dashboard/admin/managers" />;
+
 
   return (
     <>

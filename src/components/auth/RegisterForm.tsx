@@ -8,7 +8,7 @@ import GoogleButton from "@/components/auth/GoogleButton";
 import PasswordField, { validatePassword } from "@/components/auth/PasswordField";
 import { signUp } from "@/lib/auth-client";
 
-export default function RegisterForm() {
+export default function RegisterForm({ googleEnabled = false }: { googleEnabled?: boolean }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [image, setImage] = useState("");
@@ -112,7 +112,7 @@ export default function RegisterForm() {
         {loading && <span className="loading loading-spinner loading-sm" />}
         Create account
       </button>
-      <GoogleButton />
+      {googleEnabled && <GoogleButton />}
       <p className="mt-6 text-center text-sm opacity-80">
         Already have an account?{" "}
         <Link href="/login" prefetch={false} className="font-semibold text-primary hover:underline">

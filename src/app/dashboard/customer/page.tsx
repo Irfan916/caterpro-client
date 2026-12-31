@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LoadError from "@/components/dashboard/LoadError";
 import Link from "next/link";
 import {
   FiArrowRight, FiCalendar, FiCheckCircle, FiClock, FiCreditCard, FiGrid,
@@ -22,6 +23,7 @@ export default async function CustomerOverviewPage() {
   return (
     <>
       <DashboardHeader role="customer" name={user.name} subtitle="what’s cooking for you?" />
+      {!overview && <LoadError retryHref="/dashboard/customer" />}
       <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard label="Total bookings" value={String(overview?.totalBookings ?? "—")} icon={FiCalendar} />
         <StatCard label="Pending requests" value={String(overview?.pendingRequests ?? "—")} icon={FiClock} hint="Waiting for caterer confirmation" />

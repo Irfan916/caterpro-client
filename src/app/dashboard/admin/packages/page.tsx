@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FiEdit2, FiRotateCcw, FiSearch } from "react-icons/fi";
 import { DeletePackageButton, PackageFlagToggles } from "@/components/dashboard/ActionButtons";
+import LoadError from "@/components/dashboard/LoadError";
 import { TableShell } from "@/components/dashboard/BookingBits";
 import { EmptyState } from "@/components/ui/bits";
 import { getAdminPackages, getCategories } from "@/lib/api";
@@ -21,9 +22,10 @@ export default async function AdminPackagesPage({
   await requireRole("admin", "/dashboard/admin/packages");
   const sp = await searchParams;
   const [packages, categories] = await Promise.all([
-    getAdminPackages(sp).catch(() => []),
+    getAdminPackages(sp).catch(() => null),
     getCategories().catch(() => []),
   ]);
+  if (!packages) return <LoadError retryHref="/dashboard/admin/packages" />;
   const categoryNames = (categories.length ? categories : FALLBACK_CATEGORIES).map((c) => c.name);
 
   return (

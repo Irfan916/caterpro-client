@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LoadError from "@/components/dashboard/LoadError";
 import { FiRotateCcw, FiSearch } from "react-icons/fi";
 import { RoleSelect } from "@/components/dashboard/ActionButtons";
 import { TableShell } from "@/components/dashboard/BookingBits";
@@ -17,7 +18,9 @@ export default async function AdminCustomersPage({
 }) {
   const admin = await requireRole("admin", "/dashboard/admin/customers");
   const { search } = await searchParams;
-  const customers = await getAdminCustomers(search).catch(() => []);
+  const customers = await getAdminCustomers(search).catch(() => null);
+  if (!customers) return <LoadError retryHref="/dashboard/admin/customers" />;
+
 
   return (
     <>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LoadError from "@/components/dashboard/LoadError";
 import PackageCard from "@/components/packages/PackageCard";
 import FavoriteButton from "@/components/packages/FavoriteButton";
 import { EmptyState } from "@/components/ui/bits";
@@ -31,7 +32,9 @@ function toPackage(fav: Favorite): CateringPackage | null {
 
 export default async function FavoritesPage() {
   await requireRole("customer", "/dashboard/customer/favorites");
-  const favorites = await getFavorites().catch(() => []);
+  const favorites = await getFavorites().catch(() => null);
+  if (!favorites) return <LoadError retryHref="/dashboard/customer/favorites" />;
+
   const packages = favorites
     .map((fav) => ({ fav, pkg: toPackage(fav) }))
     .filter((x): x is { fav: Favorite; pkg: CateringPackage } => Boolean(x.pkg));

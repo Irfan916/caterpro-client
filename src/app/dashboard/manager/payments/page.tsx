@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { FiClock, FiCreditCard } from "react-icons/fi";
 import { BookingSummaryCell, PaymentRowCells, TableShell } from "@/components/dashboard/BookingBits";
+import LoadError from "@/components/dashboard/LoadError";
 import StatCard from "@/components/dashboard/StatCard";
 import { EmptyState, StatusBadge } from "@/components/ui/bits";
 import { getManagerPayments } from "@/lib/api";
@@ -12,9 +13,8 @@ export const dynamic = "force-dynamic";
 
 export default async function ManagerPaymentsPage() {
   await requireRole("manager", "/dashboard/manager/payments");
-  const data = await getManagerPayments().catch(() => ({
-    payments: [], totalRevenue: 0, awaitingPayment: [],
-  }));
+  const data = await getManagerPayments().catch(() => null);
+  if (!data) return <LoadError retryHref="/dashboard/manager/payments" />;
   const awaitingAmount = data.awaitingPayment.reduce((s, b) => s + b.totalAmount, 0);
 
   return (
